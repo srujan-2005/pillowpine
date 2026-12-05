@@ -160,14 +160,19 @@ function ProductPage({ product }: { product: Product }) {
   const related = catalogue.products.filter((p) => p.category !== product.category).slice(0, 4);
 
   return (
-    <div className="container-page mt-8">
-      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[58fr_42fr]">
-        <div ref={sticky.ref} className="space-y-6 lg:sticky" style={{ top: sticky.top }}>
-          <ProductVisual config={config} />
-          <DimensionDiagram config={config} />
+    <div className="container-page mt-8 max-md:mt-4">
+      {/* Phone: photo, then the choices, then the dimensions; nothing sticks but the bottom bar. */}
+      <div className="grid grid-cols-1 items-start gap-12 max-md:gap-8 lg:grid-cols-[58fr_42fr]">
+        <div ref={sticky.ref} className="space-y-6 max-md:contents max-md:space-y-0 lg:sticky" style={{ top: sticky.top }}>
+          <div className="max-md:order-1">
+            <ProductVisual config={config} />
+          </div>
+          <div className="max-md:order-3">
+            <DimensionDiagram config={config} />
+          </div>
         </div>
 
-        <div className="min-w-0 space-y-8">
+        <div className="min-w-0 space-y-8 max-md:order-2">
           <div>
             <nav aria-label="Breadcrumb" className="text-[12px] text-muted">
               <Link to="/" className="transition-colors duration-150 hover:text-pine">
@@ -184,7 +189,7 @@ function ProductPage({ product }: { product: Product }) {
               <span className="mx-2">/</span>
               <span>{product.name}</span>
             </nav>
-            <h1 className="mt-4 font-serif text-[40px] leading-[1.1] tracking-[-0.01em]">
+            <h1 className="mt-4 font-serif text-[40px] leading-[1.1] tracking-[-0.01em] max-md:mt-3 max-md:text-[30px]">
               {product.name}
             </h1>
             <div className="mt-1 text-small text-muted">{config.typeLabel}</div>
@@ -216,7 +221,7 @@ function ProductPage({ product }: { product: Product }) {
 
           <div>
             <div className={OPTION_LABEL}>Finish — {config.finish.name}</div>
-            <div className="flex flex-wrap gap-5 pl-1 pt-1">
+            <div className="flex flex-wrap gap-5 pl-1 pt-1 max-md:gap-4">
               {product.finishes.map((f) => (
                 <button
                   key={f.id}
@@ -227,7 +232,7 @@ function ProductPage({ product }: { product: Product }) {
                   onClick={() => config.setFinish(f.id)}
                   className="flex cursor-pointer flex-col items-center gap-2"
                 >
-                  <Swatch colours={f.swatch} size={40} selected={config.finish.id === f.id} />
+                  <Swatch colours={f.swatch} size={40} mobileSize={44} selected={config.finish.id === f.id} />
                   <span className="min-h-4 text-[12px] leading-none text-muted">
                     {formatDelta(f.delta)}
                   </span>
@@ -240,7 +245,7 @@ function ProductPage({ product }: { product: Product }) {
 
           <div className="flex gap-3">
             <QuantityStepper value={qty} onChange={setQty} />
-            <Button className="min-w-0 flex-1" onClick={addToCart}>
+            <Button className="min-w-0 flex-1 max-md:hidden" onClick={addToCart}>
               {added ? "Added to cart" : `Add to cart — ${formatINR(total)}`}
             </Button>
           </div>
@@ -256,7 +261,7 @@ function ProductPage({ product }: { product: Product }) {
                 inputMode="numeric"
                 placeholder="Pincode"
                 aria-label="Pincode"
-                className="h-12 w-40 rounded-btn border border-line bg-white px-3 text-small transition-colors duration-150 focus:border-pine focus:outline-hidden"
+                className="h-12 w-40 min-w-0 rounded-btn border border-line bg-white px-3 text-small transition-colors duration-150 focus:border-pine focus:outline-hidden"
               />
               <Button type="submit" variant="outline">
                 Check
@@ -327,14 +332,28 @@ function ProductPage({ product }: { product: Product }) {
         </div>
       </div>
 
-      <section className="mt-24">
+      <section className="mt-24 max-md:mt-14">
         <h2 className="text-h2">You may also like</h2>
-        <div className="mt-8 grid grid-cols-2 gap-8 lg:grid-cols-4">
+        <div className="mt-8 grid grid-cols-2 gap-8 max-md:mt-6 max-md:gap-x-3 max-md:gap-y-8 lg:grid-cols-4">
           {related.map((p) => (
             <ProductCard key={p.slug} product={p} />
           ))}
         </div>
       </section>
+
+      {/* Phone: the total and Add to cart stay at the bottom of the screen. */}
+      <div
+        data-testid="buy-bar"
+        className="sticky bottom-0 z-20 -mx-4 mt-8 flex items-center justify-between gap-4 border-t border-line bg-paper px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] md:hidden"
+      >
+        <div className="min-w-0">
+          <div className="text-[20px] font-medium leading-tight">{formatINR(total)}</div>
+          <div className="text-[12px] text-muted">Inclusive of all taxes</div>
+        </div>
+        <Button className="shrink-0" onClick={addToCart}>
+          {added ? "Added to cart" : "Add to cart"}
+        </Button>
+      </div>
     </div>
   );
 }

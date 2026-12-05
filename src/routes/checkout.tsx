@@ -1,29 +1,27 @@
 import { createFileRoute, useHydrated, useNavigate } from "@tanstack/react-router";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
-import { Button } from "@/components/Button";
 import { OfferRows, OrderLines } from "@/components/OrderLines";
+import { PaymentModal } from "@/components/PaymentModal";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import { useSession } from "@/lib/auth";
-import { cart, useCartLines } from "@/lib/cart";
+import { useCartLines } from "@/lib/cart";
 import { useCatalogue } from "@/lib/catalogue";
-import {
-  newOrderId,
-  validateCheckout,
-  type CheckoutField,
-  type CheckoutValues,
-} from "@/lib/checkout";
+import { validateCheckout, type CheckoutField, type CheckoutValues } from "@/lib/checkout";
 import { customerStore, defaultAddress } from "@/lib/customer";
 import { formatINR } from "@/lib/format";
-import { buildOrder, ordersStore, orderTotals, resolveLines } from "@/lib/orders";
+import { orderTotals, resolveLines } from "@/lib/orders";
+import { paymentApi } from "@/lib/payments";
 import { EmptyCart } from "@/routes/cart";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
       { title: "Checkout — Pillow & Pine" },
-      { name: "description", content: "Guest checkout for your Pillow & Pine order." },
+      { name: "description", content: "Delivery details and payment for your Pillow & Pine order." },
       { property: "og:title", content: "Checkout — Pillow & Pine" },
-      { property: "og:description", content: "Guest checkout for your Pillow & Pine order." },
+      { property: "og:description", content: "Delivery details and payment for your Pillow & Pine order." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "robots", content: "noindex" },
@@ -32,24 +30,31 @@ export const Route = createFileRoute("/checkout")({
   component: CheckoutPage,
 });
 
-const FIELDS: { id: CheckoutField; label: string; type: string; autoComplete: string; wide?: boolean }[] = [
+const FIELDS: {
+  id: CheckoutField;
+  label: string;
+  type: string;
+  autoComplete: string;
+  /** Which phone keyboard to show. */
+  inputMode?: "numeric";
+  wide?: boolean;
+}[] = [
   { id: "name", label: "Name", type: "text", autoComplete: "name", wide: true },
-  { id: "phone", label: "Phone", type: "tel", autoComplete: "tel" },
+  { id: "phone", label: "Phone", type: "tel", autoComplete: "tel", inputMode: "numeric" },
   { id: "email", label: "Email", type: "email", autoComplete: "email" },
   { id: "address", label: "Address", type: "text", autoComplete: "street-address", wide: true },
   { id: "city", label: "City", type: "text", autoComplete: "address-level2" },
-  { id: "pincode", label: "Pincode", type: "text", autoComplete: "postal-code" },
+  { id: "pincode", label: "Pincode", type: "text", autoComplete: "postal-code", inputMode: "numeric" },
 ];
-
-const PAYMENTS = ["UPI", "Card", "Pay on delivery"];
 
 function CheckoutPage() {
   const hydrated = useHydrated();
   const navigate = useNavigate();
-  const lines = resolveLines(useCartLines(), useCatalogue());
+  const cartLines = useCartLines();
+  const lines = resolveLines(cartLines, useCatalogue());
   const session = useSession();
   const profile = customerStore.use();
-  const { subtotal, offers, total } = orderTotals(lines);
+  const { subtotal, offers, shipping, total } = orderTotals(lines);
 
   const [values, setValues] = useState<CheckoutValues>({
     name: "",
@@ -61,7 +66,15 @@ function CheckoutPage() {
   });
   const [errors, setErrors] = useState<Partial<Record<CheckoutField, string>>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [payment, setPayment] = useState("UPI");
+  /** The order waiting in the payment window. */
+  const [paying, setPaying] = useState<{ orderId: string; gatewayOrderId: string; amount: number } | null>(null);
+  // The page behind the payment window does not scroll; a finished payment leaves for a new page.
+  const keepScroll = useRef(true);
+  useScrollLock(paying !== null, keepScroll);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  // Phone: the order summary is a closed block above the form.
+  const [summaryOpen, setSummaryOpen] = useState(false);
 
   // A signed-in customer gets their details and default address filled in once.
   const prefilled = useRef(false);
@@ -96,33 +109,31 @@ function CheckoutPage() {
     const found = validateCheckout(values);
     setErrors(found);
     if (Object.keys(found).length > 0) return;
-    const existing = ordersStore.get();
-    let id = newOrderId();
-    while (existing.some((o) => o.id === id)) id = newOrderId();
-    const order = buildOrder({
-      id,
-      date: new Date().toISOString(),
-      lines,
-      customer: {
-        name: values.name.trim(),
-        phone: values.phone.trim(),
-        email: values.email.trim(),
-      },
-      address: {
-        line: values.address.trim(),
-        city: values.city.trim(),
-        pincode: values.pincode.trim(),
-      },
-      payment,
-      // Linked to the account when a customer is signed in; guests stay unlinked.
-      customerEmail: session?.role === "customer" ? session.email : null,
-    });
-    ordersStore.set([order, ...existing]);
-    void navigate({ to: "/order/$orderId", params: { orderId: id } }).then(() => cart.clear());
+    setNotice("");
+    setBusy(true);
+    // Only the cart's products, choices and quantities are sent: the amount is priced again
+    // from the catalogue, and linked to the account when a customer is signed in.
+    void paymentApi
+      .createOrder(cartLines, values, session?.role === "customer" ? session.email : null)
+      .then((result) => {
+        setBusy(false);
+        if (!result.ok) {
+          setNotice(result.error);
+          return;
+        }
+        keepScroll.current = true;
+        setPaying({ orderId: result.orderNumber, gatewayOrderId: result.gatewayOrderId, amount: result.amount });
+      });
+  };
+
+  const closePayment = () => {
+    if (paying) paymentApi.cancel(paying.orderId);
+    setPaying(null);
+    setNotice("Payment cancelled. Your cart is saved.");
   };
 
   return (
-    <div className="container-page mt-12">
+    <div className="container-page mt-12 max-md:mt-6">
       <h1 className="text-h1">Checkout</h1>
       {!hydrated ? (
         <div className="min-h-64" />
@@ -132,15 +143,15 @@ function CheckoutPage() {
         <form
           onSubmit={onSubmit}
           noValidate
-          className="mt-10 grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_440px]"
+          className="mt-10 grid grid-cols-1 items-start gap-16 max-md:mt-6 max-md:gap-8 lg:grid-cols-[minmax(0,1fr)_440px]"
         >
-          <div>
+          <div className="max-md:order-2">
             <h2 className="text-h3">Delivery details</h2>
-            <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+            <div className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
               {FIELDS.map((f) => {
                 const error = errors[f.id];
                 return (
-                  <div key={f.id} className={f.wide ? "sm:col-span-2" : ""}>
+                  <div key={f.id} className={f.wide ? "md:col-span-2" : ""}>
                     <label htmlFor={f.id} className="text-label mb-2 block">
                       {f.label}
                     </label>
@@ -149,6 +160,7 @@ function CheckoutPage() {
                       name={f.id}
                       type={f.type}
                       autoComplete={f.autoComplete}
+                      inputMode={f.inputMode}
                       value={values[f.id]}
                       onChange={(e) => setField(f.id, e.target.value)}
                       aria-invalid={error ? true : undefined}
@@ -164,31 +176,27 @@ function CheckoutPage() {
                 );
               })}
             </div>
-
-            <h2 className="text-h3 mt-12">Payment</h2>
-            <div className="mt-6 space-y-2" role="radiogroup" aria-label="Payment">
-              {PAYMENTS.map((p) => (
-                <label
-                  key={p}
-                  className={`flex cursor-pointer items-center gap-3 rounded-btn border px-4 py-3 transition-colors duration-150 ${payment === p ? "border-pine bg-tile text-pine" : "border-line hover:border-pine"}`}
-                >
-                  <input
-                    type="radio"
-                    name="payment"
-                    value={p}
-                    checked={payment === p}
-                    onChange={() => setPayment(p)}
-                    className="size-4 accent-pine"
-                  />
-                  {p}
-                </label>
-              ))}
-            </div>
           </div>
 
-          <aside className="rounded-box bg-tile p-6" aria-label="Order summary">
-            <h2 className="text-h3">Order summary</h2>
-            <div className="mt-4">
+          {/* Phone: the summary box moves above the form and the Pay button below it. */}
+          <aside className="rounded-box bg-tile p-6 max-md:contents" aria-label="Order summary">
+            <div className="max-md:order-1 max-md:rounded-box max-md:bg-tile max-md:px-4">
+            <button
+              type="button"
+              aria-expanded={summaryOpen}
+              aria-controls="checkout-summary"
+              onClick={() => setSummaryOpen((o) => !o)}
+              data-testid="summary-toggle"
+              className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 text-left text-small font-medium md:hidden"
+            >
+              <span>
+                {summaryOpen ? "Hide" : "Show"} order summary · {formatINR(total)}
+              </span>
+              <ChevronDown size={18} strokeWidth={1.5} className={summaryOpen ? "rotate-180" : ""} />
+            </button>
+            <div id="checkout-summary" className={summaryOpen ? "max-md:pb-4" : "max-md:hidden"}>
+            <h2 className="text-h3 max-md:hidden">Order summary</h2>
+            <div className="mt-4 max-md:mt-0">
               <OrderLines lines={lines} />
             </div>
             <dl className="mt-4 space-y-3">
@@ -198,20 +206,46 @@ function CheckoutPage() {
               </div>
               <OfferRows offers={offers} />
               <div className="flex justify-between">
-                <dt>Delivery</dt>
-                <dd>Free</dd>
+                <dt>Shipping</dt>
+                <dd>{shipping === 0 ? "Free" : formatINR(shipping)}</dd>
               </div>
               <div className="flex justify-between border-t border-line pt-3 font-medium">
                 <dt>Total</dt>
                 <dd>{formatINR(total)}</dd>
               </div>
             </dl>
-            <Button type="submit" className="mt-6 w-full">
-              Place order
-            </Button>
+            </div>
+            </div>
+            <div className="max-md:order-3">
+            <button
+              type="submit"
+              disabled={busy}
+              className="mt-6 max-md:mt-0 inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-btn border border-gw-charcoal bg-gw-charcoal px-6 font-medium text-paper transition-colors duration-150 hover:border-ink hover:bg-ink disabled:cursor-not-allowed"
+            >
+              Pay {formatINR(total)}
+            </button>
+            {notice ? (
+              <p role="status" className="mt-4 text-small" data-testid="checkout-notice">
+                {notice}
+              </p>
+            ) : null}
+            </div>
           </aside>
         </form>
       )}
+      {paying ? (
+        <PaymentModal
+          orderId={paying.orderId}
+          gatewayOrderId={paying.gatewayOrderId}
+          amount={paying.amount}
+          onClose={closePayment}
+          onDone={(orderId) => {
+            keepScroll.current = false;
+            setPaying(null);
+            void navigate({ to: "/order/$orderId", params: { orderId } });
+          }}
+        />
+      ) : null}
     </div>
   );
 }

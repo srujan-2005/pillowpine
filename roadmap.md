@@ -1,12 +1,8 @@
 # Roadmap
 
-Change request "customer login + profile, admin portal" (all data in the browser):
+Change request "simulated payment gateway" (browser-only, guest checkout kept):
 
-- [x] Shared stores: session, customer profile, orders, catalogue overrides, uploaded photos
-- [x] Storefront reads the merged catalogue (admin edits, hidden products, custom types)
-- [x] /login, header user menu, route protection
-- [x] Checkout pre-fill, orders saved with full snapshot, confirmation from saved order
-- [x] Customer account: profile, addresses, orders, order detail with timeline
-- [x] Admin: layout, overview, orders list + detail with status update
-- [x] Admin: products list, add/edit form with photo slots, delete, reset demo data
-- [x] Tests for the new rules; check everything in the running store
+- [x] Gateway provider module, order/payment/stock rules, rule tests
+- [x] Checkout Pay button and payment window (UPI, Card, Netbanking, Cash on Delivery)
+- [x] Order page states, account and admin order views, refund, stock in admin products
+- [x] Acceptance checklist checked in the running store

@@ -18,6 +18,9 @@ interface ProductPhotoProps {
 /**
  * Photos stacked in one fixed box: contain, multiply blend, 250ms crossfade. Each
  * combination has its own photo and is never scaled.
+ * The fade and the mirror sit on a wrapper and the blend on the <img>: Safari drops a blend
+ * that shares an element with a transform. Each wrapper repeats the box colour, so the
+ * blend has the same backdrop whether or not the wrapper is fading or mirrored.
  * The parent sets the box size. A missing photo shows the product name, never a broken icon.
  */
 export function ProductPhoto({
@@ -56,30 +59,37 @@ export function ProductPhoto({
   const finishName = product.finishes.find((f) => f.id === finishId)?.name ?? "";
 
   return (
-    <div ref={box} className="relative size-full">
+    <div ref={box} className="relative isolate size-full" style={{ backgroundColor: "inherit" }}>
       {paths.map((path) =>
         failed[path] ? null : (
-          <img
+          <div
             key={path}
+            className="absolute inset-0 transition-opacity duration-[250ms]"
+            style={{
+              backgroundColor: "inherit",
+              opacity: path === current ? 1 : 0,
+              // The current photo is last in paint order, whatever its place in the list.
+              zIndex: path === current ? 1 : 0,
+              transform: mirror ? "scaleX(-1)" : undefined,
+            }}
+          >
+          <img
             data-photo={path}
             src={uploaded[path] ?? path}
             alt={path === current ? `${product.name}, ${finishName}` : ""}
             aria-hidden={path === current ? undefined : true}
             width={1024}
             height={1024}
-            loading={priority || preload !== "none" ? "eager" : "lazy"}
+            loading={priority && path === current ? "eager" : "lazy"}
             fetchPriority={priority && path === current ? "high" : "auto"}
             onError={() => setFailed((f) => ({ ...f, [path]: true }))}
-            className="absolute inset-0 size-full object-contain mix-blend-multiply transition-[opacity,transform] duration-[250ms]"
-            style={{
-              opacity: path === current ? 1 : 0,
-              transform: mirror ? "scaleX(-1)" : undefined,
-            }}
+            className="block size-full object-contain mix-blend-multiply"
           />
+          </div>
         ),
       )}
       {failed[current] ? (
-        <div className="absolute inset-0 flex items-center justify-center p-2 text-center text-small text-muted">
+        <div className="absolute inset-0 z-[2] flex items-center justify-center p-2 text-center text-small text-muted">
           {product.name}
         </div>
       ) : null}

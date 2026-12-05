@@ -18,7 +18,8 @@ export function SegmentedOption({ title, detail, delta, free, selected, onSelect
       aria-pressed={selected}
       onClick={onSelect}
       className={cn(
-        "min-w-0 flex-1 basis-32 cursor-pointer rounded-btn border px-4 py-3 text-left transition-colors duration-150",
+        // Phone: two per row, the text wraps instead of being cut off.
+        "min-w-0 flex-1 basis-32 cursor-pointer rounded-btn border px-4 py-3 text-left break-words transition-colors duration-150 max-md:min-h-11 max-md:basis-[calc(50%-4px)] max-md:px-3",
         selected ? "border-pine bg-tile text-pine" : "border-line text-ink hover:border-pine",
       )}
     >

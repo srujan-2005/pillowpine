@@ -38,7 +38,7 @@ use the editor.
 - **Cart.** `src/lib/cart.ts` is a localStorage store read through `useSyncExternalStore` with an empty server snapshot; cart lines store only slug + selection and are re-derived from the live catalogue. Why: no backend, no hydration mismatch, prices cannot go stale.
 - **Options.** Besides the finish, a product's choices are generic option groups (`Product.options`); a group's id is its URL param and its selection key, and `inPhoto: false` marks a group with no photos of its own (it mirrors instead). Why: adding or removing an option is a data change only.
 - **Product photos.** Files are `public/products/{slug}__{finishId}[__{choiceId} per `inPhoto` group, in `options` order].jpg`, square, on a white background, shown with multiply blend; `photoPath`/`allPhotoPaths` in the data file are the only place paths are built, and photos are never scaled. Why: every combination shows its own real photo, and a test fails when a file is missing.
-- **Rule tests.** Pricing, photo-path, dimension, pincode and cart-merge rules are tested in `src/test/store-rules.test.ts`. Why: these decide what the customer is charged and shown.
+- **Rule tests.** Store rules are tested in `src/test/store-rules.test.ts`, payment, stock and refund rules in `src/test/payment-rules.test.ts`. Why: these decide what the customer is charged and shown.
 - **Offers.** `src/data/offers.ts` is the only place a discount is defined or applied; `deriveConfig` exposes `listPrice`, `offers` and `unitPrice` (after offers), and every total comes from `orderTotals` in `src/lib/orders.ts`. Why: product page, cards, cart, checkout and confirmation can never show different prices.
 - **Festive colour.** The `festive` token is used only on the Christmas banner slides and offer labels/notes. Why: the owner limits the seasonal colour to those places.
 - **Home banner.** `HeroCarousel.tsx` auto-advances only without reduced-motion, waits on hover/focus, and stops once a control is used. Why: a timed banner must be stoppable without a pointer.
@@ -47,5 +47,10 @@ use the editor.
 - **Live catalogue.** `src/data/products.ts` is seed data; components read `useCatalogue()` (`src/lib/catalogue.ts`), and pure functions take the catalogue or categories as an argument. Store pages use `products`/`getStoreProduct` (active only), admin uses `all`/`getProduct`. Why: admin edits and hidden products must show in the store.
 - **Uploaded photos.** Admin uploads live in IndexedDB keyed by the photo path they replace (`src/lib/photos.ts`); product images resolve through `useUploadedPhotos()` first. Why: an upload and a shipped file are interchangeable per slot.
 - **Orders.** `src/lib/orders.ts` saves each order as a frozen snapshot; order pages render the snapshot, never the live catalogue. Why: later product edits must not change past orders.
+- **Payments.** `src/lib/payments.ts` holds every order/payment/stock rule as pure functions of one `Db`; pages change them only through `paymentApi`. Why: testable, and movable to a server.
+- **Gateway.** Only `src/lib/paymentProvider.ts` knows the gateway. Why: a real one replaces one file.
+- **Money units.** Catalogue and orders are rupees; `Payment.amount` is integer paise. Why: gateways take paise.
+- **Gateway colours.** `gw-*` tokens only in `PaymentModal.tsx` and the Pay button. Why: owner's limit.
 - **Demo auth.** `src/lib/auth.ts` has two fixed accounts and a browser session; `/account` and `/admin` are `ssr: false` layouts whose `beforeLoad` redirects to `/login`. Pages only: replace with real auth before storing real data. Why: backend-free prototype.
 - **Admin layout.** `__root.tsx` drops the store header and footer for `/admin`; product form rules live in `src/lib/productForm.ts`. Why: own shell, testable rules.
+- **Mobile.** Phone (<768px) uses `max-md:` only; Safari rules: `src/AGENTS.md`.

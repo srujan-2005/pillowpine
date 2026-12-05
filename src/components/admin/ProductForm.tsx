@@ -2,11 +2,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/Button";
+import { TableScroll } from "@/components/TableScroll";
 import { ConfirmLink, Field, INPUT, TEXT_LINK } from "@/components/Form";
 import { Swatch } from "@/components/Swatch";
 import { photoSlots, type CategoryId, type Product } from "@/data/products";
 import { catalogueStore, hasPhoto, useCatalogue, withoutProduct, withProduct } from "@/lib/catalogue";
-import { photos, useUploadedPhotos } from "@/lib/photos";
+import { photos, UPLOADS_UNAVAILABLE, usePhotoStorageAvailable, useUploadedPhotos } from "@/lib/photos";
 import {
   emptyDraft,
   fromDraft,
@@ -49,6 +50,7 @@ export function ProductForm({ original }: { original?: Product }) {
   // The slug follows the name until the admin types a slug of their own.
   const [slugTouched, setSlugTouched] = useState(Boolean(original));
   const [errors, setErrors] = useState<string[]>([]);
+  const storageAvailable = usePhotoStorageAvailable();
   const [uploadError, setUploadError] = useState("");
 
   const set = (patch: Partial<ProductDraft>) => setDraft((d) => ({ ...d, ...patch }));
@@ -80,7 +82,7 @@ export function ProductForm({ original }: { original?: Product }) {
     try {
       await photos.put(path, file);
     } catch {
-      setUploadError("This photo could not be stored in the browser.");
+      setUploadError(photos.isAvailable() ? "This photo could not be stored in the browser." : UPLOADS_UNAVAILABLE);
     }
   };
 
@@ -106,7 +108,7 @@ export function ProductForm({ original }: { original?: Product }) {
   return (
     <form onSubmit={onSubmit} noValidate className="max-w-[960px]">
       <Section title="Basics">
-        <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
           <Field label="Name">
             <input
               value={draft.name}
@@ -163,7 +165,7 @@ export function ProductForm({ original }: { original?: Product }) {
               </Field>
             ) : null}
           </div>
-          <Field label="Short description" className="sm:col-span-2">
+          <Field label="Short description" className="md:col-span-2">
             <textarea
               value={draft.shortDescription}
               onChange={(e) => set({ shortDescription: e.target.value })}
@@ -171,7 +173,7 @@ export function ProductForm({ original }: { original?: Product }) {
               className={cn(INPUT, "h-auto py-2")}
             />
           </Field>
-          <Field label="Materials & care (one per line)" className="sm:col-span-2">
+          <Field label="Materials & care (one per line)" className="md:col-span-2">
             <textarea
               value={draft.care}
               onChange={(e) => set({ care: e.target.value })}
@@ -205,6 +207,7 @@ export function ProductForm({ original }: { original?: Product }) {
       </Section>
 
       <Section title="Finishes">
+        <TableScroll minWidth={760}>
         <table className="w-full border-separate border-spacing-x-0 border-spacing-y-2">
           <thead>
             <tr>
@@ -279,6 +282,7 @@ export function ProductForm({ original }: { original?: Product }) {
             ))}
           </tbody>
         </table>
+        </TableScroll>
         <Button
           variant="outline"
           className="mt-4 h-10!"
@@ -311,7 +315,8 @@ export function ProductForm({ original }: { original?: Product }) {
                   Remove option
                 </button>
               </div>
-              <table className="mt-4 w-full max-w-[720px] border-separate border-spacing-x-0 border-spacing-y-2">
+              <TableScroll minWidth={520} className="mt-4">
+              <table className="w-full max-w-[720px] border-separate border-spacing-x-0 border-spacing-y-2">
                 <thead>
                   <tr>
                     <th className={HEAD}>Id</th>
@@ -361,6 +366,7 @@ export function ProductForm({ original }: { original?: Product }) {
                   ))}
                 </tbody>
               </table>
+              </TableScroll>
               <Button
                 variant="outline"
                 className="mt-2 h-10!"
@@ -405,11 +411,14 @@ export function ProductForm({ original }: { original?: Product }) {
                 const has = hasPhoto(slot.path, uploaded);
                 return (
                   <li key={slot.path} className="rounded-box border border-line p-3" data-testid="photo-slot">
-                    <div className="flex aspect-square items-center justify-center rounded-btn bg-paper">
+                    <div className="isolate flex aspect-square items-center justify-center rounded-btn bg-paper">
                       {has ? (
                         <img
                           src={own ?? slot.path}
                           alt={slot.label}
+                          width={1024}
+                          height={1024}
+                          loading="lazy"
                           className="size-full object-contain mix-blend-multiply"
                         />
                       ) : (
@@ -444,7 +453,13 @@ export function ProductForm({ original }: { original?: Product }) {
                 );
               })}
             </ul>
-            {uploadError ? <p className="mt-3 text-small text-error">{uploadError}</p> : null}
+            {!storageAvailable ? (
+              <p className="mt-3 text-small text-error" data-testid="uploads-unavailable">
+                {UPLOADS_UNAVAILABLE}
+              </p>
+            ) : uploadError ? (
+              <p className="mt-3 text-small text-error">{uploadError}</p>
+            ) : null}
           </>
         )}
       </Section>

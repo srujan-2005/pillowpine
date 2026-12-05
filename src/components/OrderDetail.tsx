@@ -1,8 +1,12 @@
 import { OfferRows, OrderItems } from "@/components/OrderLines";
 import { formatINR } from "@/lib/format";
-import { TIMELINE, timelineIndex, type Order } from "@/lib/orders";
+import { STATUS_LABEL, TIMELINE, timelineIndex, type Order } from "@/lib/orders";
+import { METHOD_LABEL, paymentStatusLabel, usePayment } from "@/lib/payments";
 
-/** Placed → Confirmed → Out for delivery → Delivered; reached steps in pine, the rest in line. */
+/** Step names shown to the customer; a Cash on Delivery order is confirmed without being paid yet. */
+const STEP_LABEL = ["Confirmed", "Processing", "Shipped", "Delivered"];
+
+/** Confirmed → Processing → Shipped → Delivered; reached steps in pine, the rest in line. */
 export function StatusTimeline({ order }: { order: Order }) {
   const reached = timelineIndex(order.status);
   return (
@@ -18,20 +22,21 @@ export function StatusTimeline({ order }: { order: Order }) {
               aria-current={i === reached ? "step" : undefined}
             >
               <div className={`h-[2px] ${done ? "bg-pine" : "bg-line"}`} />
-              <div className={`mt-3 text-small ${done ? "font-medium text-pine" : "text-muted"}`}>
-                {step}
+              <div className={`mt-3 text-small max-md:text-[13px] ${done ? "font-medium text-pine" : "text-muted"}`}>
+                {STEP_LABEL[i] ?? STATUS_LABEL[step]}
               </div>
             </li>
           );
         })}
       </ol>
-      {order.status === "Cancelled" ? <p className="mt-4 text-small">Cancelled</p> : null}
+      {reached === -1 ? <p className="mt-4 text-small">{STATUS_LABEL[order.status]}</p> : null}
     </div>
   );
 }
 
 /** Items, offers, totals, delivery address and payment of a placed order. */
 export function OrderDetail({ order, showCustomer = false }: { order: Order; showCustomer?: boolean }) {
+  const payment = usePayment(order.id);
   return (
     <div className="space-y-8">
       <div>
@@ -43,8 +48,8 @@ export function OrderDetail({ order, showCustomer = false }: { order: Order; sho
           </div>
           <OfferRows offers={order.offers} />
           <div className="flex justify-between">
-            <dt>Delivery</dt>
-            <dd>Free</dd>
+            <dt>Shipping</dt>
+            <dd>{order.shipping === 0 ? "Free" : formatINR(order.shipping)}</dd>
           </div>
           <div className="flex justify-between border-t border-line pt-3 font-medium">
             <dt>Total</dt>
@@ -53,7 +58,7 @@ export function OrderDetail({ order, showCustomer = false }: { order: Order; sho
         </dl>
       </div>
 
-      <div className="grid grid-cols-1 gap-8 border-t border-line pt-8 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-8 border-t border-line pt-8 md:grid-cols-2">
         {showCustomer ? (
           <div>
             <div className="text-label mb-2">Customer</div>
@@ -76,8 +81,12 @@ export function OrderDetail({ order, showCustomer = false }: { order: Order; sho
           </div>
         </div>
         <div>
-          <div className="text-label mb-2">Payment method</div>
-          <div className="text-small">{order.payment}</div>
+          <div className="text-label mb-2">Payment</div>
+          <div className="text-small leading-relaxed">
+            <div data-testid="payment-method">{payment?.method ? METHOD_LABEL[payment.method] : "Not chosen"}</div>
+            <div data-testid="payment-status">{paymentStatusLabel(payment)}</div>
+            {payment?.gatewayPaymentId ? <div className="text-muted">Payment ID: {payment.gatewayPaymentId}</div> : null}
+          </div>
         </div>
       </div>
     </div>

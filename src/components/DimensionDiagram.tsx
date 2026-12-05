@@ -601,7 +601,7 @@ export function DimensionDiagram({ config }: { config: DerivedConfig }) {
   const hatchId = `hatch${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const views = viewsFor(config);
   return (
-    <div className="rounded-box bg-tile p-6">
+    <div className="rounded-box bg-tile p-6 max-md:p-4">
       <div className="text-label">Dimensions</div>
       <div className="mt-4 grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
         {views.map((view) => {

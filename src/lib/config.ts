@@ -160,14 +160,14 @@ export function priceBreakdown(total: number) {
   return { materials, making, delivery, margin: total - materials - making - delivery };
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const DAY_MONTH = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" });
 
 /** Pincodes starting 560 get a delivery date 10 days out; everything else is outside Bengaluru. */
 export function deliveryMessage(pincode: string, today: Date): string {
   if (pincode.trim().startsWith("560")) {
     const d = new Date(today);
     d.setDate(d.getDate() + 10);
-    return `Delivery by ${d.getDate()} ${MONTHS[d.getMonth()] ?? ""}`;
+    return `Delivery by ${DAY_MONTH.format(d)}`;
   }
   return "We currently deliver only in Bengaluru.";
 }

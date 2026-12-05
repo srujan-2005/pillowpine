@@ -29,8 +29,3 @@ export function validateCheckout(values: CheckoutValues): Partial<Record<Checkou
   }
   return errors;
 }
-
-/** "PP-" followed by five digits. */
-export function newOrderId(): string {
-  return `PP-${String(Math.floor(Math.random() * 100000)).padStart(5, "0")}`;
-}

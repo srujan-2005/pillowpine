@@ -17,19 +17,26 @@ function OverviewPage() {
 
   const stats: [string, string][] = [
     ["Total orders", String(orders.length)],
-    ["Revenue", formatINR(orders.reduce((sum, o) => sum + o.total, 0))],
-    ["Orders to confirm", String(orders.filter((o) => o.status === "Placed").length)],
+    [
+      "Revenue",
+      formatINR(
+        orders
+          .filter((o) => ["paid", "processing", "shipped", "delivered"].includes(o.status))
+          .reduce((sum, o) => sum + o.total, 0),
+      ),
+    ],
+    ["Orders to confirm", String(orders.filter((o) => o.status === "paid").length)],
     ["Active products", String(products.length)],
   ];
 
   return (
     <div>
       <h1 className="text-h2">Overview</h1>
-      <dl className="mt-8 grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <dl className="mt-8 grid grid-cols-2 gap-4 max-md:mt-6 max-md:gap-3 xl:grid-cols-4">
         {stats.map(([label, value]) => (
-          <div key={label} className="rounded-box border border-line p-6" data-testid="stat">
+          <div key={label} className="min-w-0 rounded-box border border-line p-6 max-md:p-4" data-testid="stat">
             <dt className="text-label text-muted">{label}</dt>
-            <dd className="mt-3 font-serif text-[36px] leading-none tracking-[-0.01em]">{value}</dd>
+            <dd className="mt-3 font-serif text-[36px] leading-none tracking-[-0.01em] break-words max-md:text-[26px]">{value}</dd>
           </div>
         ))}
       </dl>

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { ProductPhoto } from "@/components/ProductPhoto";
 import { Swatch } from "@/components/Swatch";
@@ -12,14 +12,31 @@ export function ProductCard({ product }: { product: Product }) {
   const { categories } = useCatalogue();
   const defaultFinish = product.finishes[0]?.id ?? "";
   const [hovered, setHovered] = useState<string | null>(null);
-  // Other finishes load once the card is first hovered, so the swap can crossfade.
+  // Touch has no hover: a tapped swatch stays chosen and the card opens the product in it.
+  const [picked, setPicked] = useState<string | null>(null);
+  const lastPointer = useRef("mouse");
+  // Other finishes load once the card is first hovered or a swatch is tapped, so the swap can crossfade.
   const [loadAll, setLoadAll] = useState(false);
 
   return (
-    <div className="group" onMouseEnter={() => setLoadAll(true)}>
-      <Link to="/product/$slug" params={{ slug: product.slug }} className="block">
+    <div
+      className="group"
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setLoadAll(true);
+      }}
+    >
+      <Link
+        to="/product/$slug"
+        params={{ slug: product.slug }}
+        search={picked ? { finish: picked } : {}}
+        className="block"
+      >
         <div className="aspect-square rounded-box border border-line bg-paper p-[8%] transition-colors duration-150 group-hover:border-pine">
-          <ProductPhoto product={product} finishId={hovered ?? defaultFinish} preload={loadAll ? "finishes" : "none"} />
+          <ProductPhoto
+            product={product}
+            finishId={hovered ?? picked ?? defaultFinish}
+            preload={loadAll ? "finishes" : "none"}
+          />
         </div>
         <div className="mt-4 text-[16px]">{product.name}</div>
         <div className="text-[13px] text-muted">{cardTypeLabel(product, categories)}</div>
@@ -30,7 +47,8 @@ export function ProductCard({ product }: { product: Product }) {
         ) : null}
         <div className="mt-1 font-medium">From {formatINR(fromPrice(product))}</div>
       </Link>
-      <div className="mt-3 flex gap-2">
+      {/* Phone: 20px swatches, each inside a 44px tap area. */}
+      <div className="mt-3 flex flex-wrap gap-2 max-md:-mx-3 max-md:mt-0 max-md:gap-0">
         {product.finishes.map((f) => (
           <Link
             key={f.id}
@@ -39,16 +57,30 @@ export function ProductCard({ product }: { product: Product }) {
             search={{ finish: f.id }}
             aria-label={`${product.name} in ${f.name}`}
             title={f.name}
-            className="flex rounded-full"
-            onMouseEnter={() => setHovered(f.id)}
-            onMouseLeave={() => setHovered(null)}
-            onFocus={() => {
+            data-testid="card-swatch"
+            className="flex rounded-full max-md:p-3"
+            onPointerDown={(e) => {
+              lastPointer.current = e.pointerType;
+            }}
+            onClick={(e) => {
+              // A tap swaps the card photo instead of opening the product.
+              if (lastPointer.current === "mouse" && !window.matchMedia("(hover: none)").matches) return;
+              e.preventDefault();
+              setLoadAll(true);
+              setPicked(f.id);
+            }}
+            onPointerEnter={(e) => {
+              if (e.pointerType === "mouse") setHovered(f.id);
+            }}
+            onPointerLeave={() => setHovered(null)}
+            onFocus={(e) => {
+              if (!e.currentTarget.matches(":focus-visible")) return;
               setLoadAll(true);
               setHovered(f.id);
             }}
             onBlur={() => setHovered(null)}
           >
-            <Swatch colours={f.swatch} size={14} />
+            <Swatch colours={f.swatch} size={14} mobileSize={20} selected={picked === f.id} />
           </Link>
         ))}
       </div>

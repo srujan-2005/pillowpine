@@ -4,6 +4,7 @@
  *
  * Pillow & Pine design system: the colours below are the ONLY colours in the app.
  * `festive` is seasonal: Christmas slides and offer labels only.
+ * `gw-*` belong to the payment window and the Pay button only.
  * No shadows, no gradients. Radius is 4px (btn) or 6px (box); swatches are circles.
  */
 @import "tailwindcss" source(none);
@@ -21,6 +22,10 @@
   --color-white: #ffffff;
   --color-error: #9b3b2e;
   --color-festive: #7a2e2a;
+  /* Payment window and the Pay button only. */
+  --color-gw-ivory: #ede8df;
+  --color-gw-charcoal: #25231f;
+  --color-gw-orange: #b45c38;
   --color-transparent: transparent;
 
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
@@ -34,15 +39,44 @@
 }
 
 :root {
-  /* Offer strip is not sticky; the two header rows are (72 + 48 + borders). */
+  /* Offer strip is not sticky; the two header rows are (72 + 48 + borders). SiteHeader
+     overwrites this with the header's measured height. */
   --header-h: 122px;
+  --page-pad: 32px;
+  /* Full window height: the dynamic viewport where the browser has one (iOS Safari's
+     toolbars), 100vh elsewhere. Use h-(--vh-full) / min-h-(--vh-full), never h-screen. */
+  --vh-full: 100vh;
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --vh-full: 100dvh;
+  }
+}
+
+/* Phone layout: below 768px. */
+@media (max-width: 767px) {
+  :root {
+    --header-h: 57px;
+    --page-pad: 16px;
+  }
 }
 
 @utility container-page {
   width: 100%;
   max-width: 1280px;
   margin-inline: auto;
-  padding-inline: 32px;
+  /* Never under a notch or rounded corner in landscape. */
+  padding-left: max(var(--page-pad), env(safe-area-inset-left));
+  padding-right: max(var(--page-pad), env(safe-area-inset-right));
+}
+
+/* A horizontal scroll row with no visible scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @utility text-h1 {
@@ -51,6 +85,10 @@
   line-height: 1.08;
   letter-spacing: -0.01em;
   font-weight: 400;
+  @media (max-width: 767px) {
+    font-size: 36px;
+    line-height: 1.12;
+  }
 }
 
 @utility text-h2 {
@@ -59,6 +97,9 @@
   line-height: 1.15;
   letter-spacing: -0.01em;
   font-weight: 400;
+  @media (max-width: 767px) {
+    font-size: 28px;
+  }
 }
 
 @utility text-h3 {
@@ -108,4 +149,47 @@
   input::placeholder {
     color: var(--color-muted);
   }
+}
+
+/*
+ * Touch and iOS Safari rules. They sit outside every layer so no utility class can undo them.
+ */
+
+/* The page never scrolls sideways. `clip` (not `hidden`) keeps sticky bars working. */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* No 300ms tap delay, no double-tap zoom on controls. Pinch zoom stays. */
+a,
+button,
+label,
+summary,
+input,
+select,
+textarea {
+  touch-action: manipulation;
+}
+
+/* iOS zooms the page when a focused field's text is under 16px. */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Set by useScrollLock while a full-screen panel is open. */
+html.scroll-locked {
+  overflow: hidden;
+}
+
+html.scroll-locked body {
+  position: fixed;
+  top: var(--scroll-lock-top, 0px);
+  left: 0;
+  right: 0;
+  overflow: hidden;
 }

@@ -14,7 +14,7 @@ export function JournalCover({
 }) {
   return (
     <div
-      className="overflow-hidden rounded-box bg-tile p-[4%]"
+      className="isolate overflow-hidden rounded-box bg-tile p-[4%]"
       style={{ aspectRatio: ratio }}
     >
       <img
@@ -52,7 +52,7 @@ export function JournalCard({ post, featured = false }: { post: JournalPost; fea
       <Link to="/journal/$slug" params={params} tabIndex={-1} aria-hidden className="block">
         <JournalCover post={post} ratio="16/10" priority={featured} />
       </Link>
-      <div className={featured ? "min-w-0" : "mt-6"}>
+      <div className={featured ? "min-w-0" : "mt-6 max-md:mt-4"}>
         <div className="text-label text-muted">{post.category}</div>
         <h2 className="text-h2 mt-3">
           <Link
@@ -63,12 +63,12 @@ export function JournalCard({ post, featured = false }: { post: JournalPost; fea
             {post.title}
           </Link>
         </h2>
-        <p className="mt-4 line-clamp-2 text-muted">{post.excerpt}</p>
+        <p className="mt-4 line-clamp-2 text-muted max-md:mt-3">{post.excerpt}</p>
         <Link
           to="/journal/$slug"
           params={params}
           aria-label={`Read: ${post.title}`}
-          className="mt-6 inline-block border-b border-ink text-[16px] font-medium transition-colors duration-150 hover:border-pine hover:text-pine"
+          className="mt-6 inline-block border-b border-ink text-[16px] font-medium max-md:mt-4 transition-colors duration-150 hover:border-pine hover:text-pine"
         >
           Read →
         </Link>

@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 
 import { useSession } from "@/lib/auth";
+import { TableScroll } from "@/components/TableScroll";
 import { formatDate, formatINR } from "@/lib/format";
 import { privateHead } from "@/lib/head";
-import { itemCount, ordersOf, ordersStore } from "@/lib/orders";
+import { itemCount, ordersOf, ordersStore, STATUS_LABEL } from "@/lib/orders";
 
 export const Route = createFileRoute("/account/orders/")({
   head: () => privateHead("Orders", "Your Pillow & Pine orders."),
@@ -21,10 +22,11 @@ function OrdersPage() {
       {orders.length === 0 ? (
         <p className="mt-8 text-muted">No orders yet.</p>
       ) : (
-        <table className="mt-8 w-full border-collapse text-left text-small">
+        <TableScroll className="mt-8" minWidth={480}>
+        <table className="w-full border-collapse text-left text-small">
           <thead>
             <tr className="border-b border-line">
-              <th className="text-label py-3 pr-4">Order ID</th>
+              <th className="text-label py-3 pr-4">Order number</th>
               <th className="text-label py-3 pr-4">Date</th>
               <th className="text-label py-3 pr-4">Items</th>
               <th className="text-label py-3 pr-4 text-right">Total</th>
@@ -52,11 +54,12 @@ function OrdersPage() {
                 <td className="py-3 pr-4">{formatDate(o.date)}</td>
                 <td className="py-3 pr-4">{itemCount(o)}</td>
                 <td className="py-3 pr-4 text-right">{formatINR(o.total)}</td>
-                <td className="py-3 pl-4">{o.status}</td>
+                <td className="py-3 pl-4">{STATUS_LABEL[o.status]}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </TableScroll>
       )}
     </div>
   );

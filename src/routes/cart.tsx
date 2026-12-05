@@ -43,30 +43,31 @@ export function EmptyCart() {
 function CartPage() {
   const hydrated = useHydrated();
   const lines = resolveLines(useCartLines(), useCatalogue());
-  const { subtotal, offers, total } = orderTotals(lines);
+  const { subtotal, offers, shipping, total } = orderTotals(lines);
 
   return (
-    <div className="container-page mt-12">
+    <div className="container-page mt-12 max-md:mt-6">
       <h1 className="text-h1">Cart</h1>
       {!hydrated ? (
         <div className="min-h-64" />
       ) : lines.length === 0 ? (
         <EmptyCart />
       ) : (
-        <div className="mt-10 grid grid-cols-1 items-start gap-16 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="mt-10 grid grid-cols-1 items-start gap-16 max-md:mt-6 max-md:gap-8 lg:grid-cols-[minmax(0,1fr)_380px]">
           <ul className="divide-y divide-line border-y border-line">
             {lines.map(({ line, config }) => (
-              <li key={line.key} className="flex gap-6 py-6" data-testid="cart-line">
+              <li key={line.key} className="flex gap-6 py-6 max-md:gap-4 max-md:py-5" data-testid="cart-line">
                 <Link
                   to="/product/$slug"
                   params={{ slug: line.slug }}
                   search={selectionToSearch(config.product, config.selection)}
                   aria-label={config.product.name}
+                  className="shrink-0 self-start"
                 >
-                  <LineThumb config={config} size={120} />
+                  <LineThumb config={config} size={120} mobileSize={88} />
                 </Link>
                 <div className="min-w-0 flex-1">
-                  <div className="flex justify-between gap-6">
+                  <div className="flex justify-between gap-6 max-md:flex-col max-md:gap-1">
                     <div>
                       <div className="font-medium">{config.product.name}</div>
                       <div className="text-[13px] text-muted">{config.typeLabel}</div>
@@ -87,7 +88,7 @@ function CartPage() {
                     <button
                       type="button"
                       onClick={() => cart.remove(line.key)}
-                      className="cursor-pointer border-b border-ink text-small transition-colors duration-150 hover:border-pine hover:text-pine"
+                      className="cursor-pointer border-b border-ink text-small transition-colors duration-150 hover:border-pine hover:text-pine max-md:py-2"
                     >
                       Remove
                     </button>
@@ -105,18 +106,32 @@ function CartPage() {
               </div>
               <OfferRows offers={offers} />
               <div className="flex justify-between">
-                <dt>Delivery</dt>
-                <dd>Free</dd>
+                <dt>Shipping</dt>
+                <dd>{shipping === 0 ? "Free" : formatINR(shipping)}</dd>
               </div>
               <div className="flex justify-between border-t border-line pt-3 font-medium">
                 <dt>Total</dt>
                 <dd data-testid="cart-total">{formatINR(total)}</dd>
               </div>
             </dl>
-            <Link to="/checkout" className={buttonClass("primary", "mt-6 w-full")}>
+            <Link to="/checkout" className={buttonClass("primary", "mt-6 w-full max-md:hidden")}>
               Checkout
             </Link>
           </aside>
+
+          {/* Phone: the total and Checkout stay at the bottom of the screen. */}
+          <div
+            data-testid="cart-bar"
+            className="sticky bottom-0 z-20 -mx-4 flex items-center justify-between gap-4 border-t border-line bg-paper pt-3 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] md:hidden"
+          >
+            <div className="min-w-0">
+              <div className="text-[12px] text-muted">Total</div>
+              <div className="text-[20px] font-medium leading-tight">{formatINR(total)}</div>
+            </div>
+            <Link to="/checkout" className={buttonClass("primary", "shrink-0")}>
+              Checkout
+            </Link>
+          </div>
         </div>
       )}
     </div>

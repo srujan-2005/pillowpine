@@ -42,15 +42,15 @@ function LoginPage() {
   };
 
   return (
-    <div className="container-page mt-16">
-      <div className="mx-auto max-w-[400px] rounded-box border border-line p-8">
+    <div className="container-page mt-16 max-md:mt-8">
+      <div className="mx-auto max-w-[400px] rounded-box border border-line p-8 max-md:p-5">
         <h1 className="text-h2">Sign in</h1>
         <form onSubmit={onSubmit} method="post" noValidate className="mt-6 space-y-5">
           <Field label="Email">
             <input
               type="email"
               name="email"
-              autoComplete="username"
+              autoComplete="email"
               value={email}
               onChange={(e) => {
                 setEmail(e.target.value);

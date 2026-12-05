@@ -7,7 +7,7 @@ import { allPhotoPaths, CATEGORIES, getProduct, photoSlots, PRODUCTS, type Produ
 import { checkCredentials, homeFor } from "@/lib/auth";
 import { mergeCatalogue, missingPhotos, NO_OVERRIDES, withoutProduct, withProduct } from "@/lib/catalogue";
 import { addAddress, defaultAddress, removeAddress, SEED_CUSTOMER, setDefaultAddress } from "@/lib/customer";
-import { buildOrder, filterOrders, itemCount, ordersOf, resolveLines, timelineIndex, withStatus } from "@/lib/orders";
+import { buildOrder, filterOrders, itemCount, nextStatuses, ordersOf, resolveLines, shippingFor, timelineIndex } from "@/lib/orders";
 import { emptyDraft, fromDraft, toDraft, validateDraft } from "@/lib/productForm";
 import { addLine } from "@/lib/cart";
 import {
@@ -327,12 +327,12 @@ describe("placed orders", () => {
     lines,
     customer: { name: "Arjun Rao", phone: "9845012345", email: "customer@pillowandpine.demo" },
     address: { line: "24, 12th Main Road, Indiranagar", city: "Bengaluru", pincode: "560038" },
-    payment: "UPI",
+    paymentProvider: "demo",
     customerEmail: "customer@pillowandpine.demo",
   });
 
-  it("starts as Placed and keeps the exact configuration, photo and mirroring of each item", () => {
-    expect(order.status).toBe("Placed");
+  it("starts as pending and keeps the exact configuration, photo and mirroring of each item", () => {
+    expect(order.status).toBe("pending");
     expect(order.items[0]).toMatchObject({
       name: "Ridge L-Shape Sofa",
       photoPath: "/products/sofa-l-shape__pine-velvet.jpg",
@@ -350,28 +350,42 @@ describe("placed orders", () => {
     expect(order.total).toBe(order.subtotal - 10000);
   });
 
-  it("a status change reaches the same order the customer sees", () => {
+  it("shipping is free above ₹5,000 and ₹499 otherwise", () => {
+    expect(shippingFor(5001)).toBe(0);
+    expect(shippingFor(5000)).toBe(499);
+    expect(shippingFor(1200)).toBe(499);
+    expect(order.shipping).toBe(0);
+  });
+
+  it("a customer sees only the orders placed from their own account", () => {
     const guest = { ...order, id: "PP-00002", customerEmail: null };
-    const updated = withStatus([order, guest], "PP-00001", "Out for delivery");
-    const mine = ordersOf(updated, "customer@pillowandpine.demo");
-    expect(mine.map((o) => o.id)).toEqual(["PP-00001"]);
-    expect(mine[0]?.status).toBe("Out for delivery");
-    expect(updated[1]?.status).toBe("Placed");
+    const other = { ...order, id: "PP-00003", customerEmail: "someone@else.demo" };
+    expect(ordersOf([order, guest, other], "customer@pillowandpine.demo").map((o) => o.id)).toEqual(["PP-00001"]);
   });
 
-  it("the timeline has four steps and a cancelled order reaches none", () => {
-    expect(timelineIndex("Placed")).toBe(0);
-    expect(timelineIndex("Delivered")).toBe(3);
-    expect(timelineIndex("Cancelled")).toBe(-1);
+  it("the timeline has four steps and an unpaid, cancelled or refunded order reaches none", () => {
+    expect(timelineIndex("paid")).toBe(0);
+    expect(timelineIndex("delivered")).toBe(3);
+    expect(timelineIndex("pending")).toBe(-1);
+    expect(timelineIndex("cancelled")).toBe(-1);
+    expect(timelineIndex("refunded")).toBe(-1);
   });
 
-  it("admin filters by status and searches order ID or customer name", () => {
-    const other = { ...order, id: "PP-00777", status: "Delivered" as const, customer: { ...order.customer, name: "Meera Nair" } };
-    expect(filterOrders([order, other], "All", "")).toHaveLength(2);
-    expect(filterOrders([order, other], "Delivered", "").map((o) => o.id)).toEqual(["PP-00777"]);
-    expect(filterOrders([order, other], "All", "meera").map((o) => o.id)).toEqual(["PP-00777"]);
-    expect(filterOrders([order, other], "All", "00001").map((o) => o.id)).toEqual(["PP-00001"]);
-    expect(filterOrders([order, other], "Placed", "meera")).toEqual([]);
+  it("admin moves an order paid → processing → shipped → delivered, or cancels it", () => {
+    expect(nextStatuses("paid")).toEqual(["processing", "cancelled"]);
+    expect(nextStatuses("processing")).toEqual(["shipped", "cancelled"]);
+    expect(nextStatuses("shipped")).toEqual(["delivered", "cancelled"]);
+    expect(nextStatuses("delivered")).toEqual([]);
+    expect(nextStatuses("refunded")).toEqual([]);
+  });
+
+  it("admin filters by status and searches order number or customer name", () => {
+    const other = { ...order, id: "PP-00777", status: "delivered" as const, customer: { ...order.customer, name: "Meera Nair" } };
+    expect(filterOrders([order, other], "all", "")).toHaveLength(2);
+    expect(filterOrders([order, other], "delivered", "").map((o) => o.id)).toEqual(["PP-00777"]);
+    expect(filterOrders([order, other], "all", "meera").map((o) => o.id)).toEqual(["PP-00777"]);
+    expect(filterOrders([order, other], "all", "00001").map((o) => o.id)).toEqual(["PP-00001"]);
+    expect(filterOrders([order, other], "pending", "meera")).toEqual([]);
   });
 });
 

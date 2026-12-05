@@ -1,6 +1,6 @@
 import { ConfigSummary } from "@/components/ConfigSummary";
 import { ProductPhoto } from "@/components/ProductPhoto";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 
 import type { AppliedOffer } from "@/data/offers";
 import type { DerivedConfig } from "@/lib/config";
@@ -30,11 +30,20 @@ export function LinePrice({ config, qty = 1 }: { config: DerivedConfig; qty?: nu
   );
 }
 
-export function LineThumb({ config, size }: { config: DerivedConfig; size: number }) {
+export function LineThumb({
+  config,
+  size,
+  mobileSize,
+}: {
+  config: DerivedConfig;
+  size: number;
+  /** Size below 768px, when it differs. */
+  mobileSize?: number;
+}) {
   return (
     <div
-      className="shrink-0 rounded-box border border-line bg-paper p-1"
-      style={{ width: size, height: size }}
+      className="size-(--thumb) shrink-0 rounded-box border border-line bg-paper p-1 max-md:size-(--thumb-sm)"
+      style={{ "--thumb": `${size}px`, "--thumb-sm": `${mobileSize ?? size}px` } as CSSProperties}
     >
       <ProductPhoto
         product={config.product}
@@ -86,22 +95,27 @@ export function StoredPhoto({
   const [failed, setFailed] = useState(false);
   return (
     <div
-      className="flex shrink-0 items-center justify-center overflow-hidden rounded-box border border-line bg-paper p-1"
+      className="isolate flex shrink-0 items-center justify-center overflow-hidden rounded-box border border-line bg-paper p-1"
       style={{ width: size, height: size }}
     >
       {failed ? (
         <span className="text-center text-[11px] leading-tight text-muted">{name}</span>
       ) : (
-        <img
-          src={uploaded[path] ?? path}
-          alt={name}
-          width={1024}
-          height={1024}
-          loading="lazy"
-          onError={() => setFailed(true)}
-          className="size-full object-contain mix-blend-multiply"
-          style={{ transform: mirror ? "scaleX(-1)" : undefined }}
-        />
+        // The mirror is on the wrapper, the blend on the image (Safari drops one of two on one element).
+        <div
+          className="size-full"
+          style={{ backgroundColor: "inherit", transform: mirror ? "scaleX(-1)" : undefined }}
+        >
+          <img
+            src={uploaded[path] ?? path}
+            alt={name}
+            width={1024}
+            height={1024}
+            loading="lazy"
+            onError={() => setFailed(true)}
+            className="block size-full object-contain mix-blend-multiply"
+          />
+        </div>
       )}
     </div>
   );

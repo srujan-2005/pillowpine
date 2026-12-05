@@ -59,13 +59,15 @@ function AddressForm({
   };
 
   return (
-    <form onSubmit={onSubmit} noValidate className="rounded-box border border-line p-6">
-      <div className="grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2">
+    <form onSubmit={onSubmit} noValidate className="rounded-box border border-line p-6 max-md:p-4">
+      <div className="grid grid-cols-1 gap-x-6 gap-y-5 md:grid-cols-2">
         {FIELDS.map((f) => (
-          <Field key={f.id} label={f.label} error={errors[f.id]} className={f.wide ? "sm:col-span-2" : ""}>
+          <Field key={f.id} label={f.label} error={errors[f.id]} className={f.wide ? "md:col-span-2" : ""}>
             <input
               name={f.id}
               autoComplete={f.autoComplete}
+              type={f.id === "phone" ? "tel" : "text"}
+              inputMode={f.id === "phone" || f.id === "pincode" ? "numeric" : undefined}
               value={values[f.id]}
               onChange={(e) => setValues({ ...values, [f.id]: e.target.value })}
               className={INPUT}
@@ -109,7 +111,7 @@ function AddressesPage() {
               }}
             />
           ) : (
-            <div key={a.id} className="rounded-box border border-line p-6" data-testid="address">
+            <div key={a.id} className="rounded-box border border-line p-6 max-md:p-4" data-testid="address">
               <div className="flex items-start justify-between gap-6">
                 <div className="text-small leading-relaxed">
                   <div className="text-[16px] font-medium">{a.name}</div>

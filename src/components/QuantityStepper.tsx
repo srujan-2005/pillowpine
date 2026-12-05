@@ -7,8 +7,9 @@ interface QuantityStepperProps {
 }
 
 export function QuantityStepper({ value, onChange, size = "md" }: QuantityStepperProps) {
-  const h = size === "md" ? "h-12" : "h-9";
-  const w = size === "md" ? "w-11" : "w-9";
+  // Phone: every button is at least 44 × 44.
+  const h = size === "md" ? "h-12" : "h-9 max-md:h-11";
+  const w = size === "md" ? "w-11" : "w-9 max-md:w-11";
   const btn = `flex ${h} ${w} cursor-pointer items-center justify-center transition-colors duration-150 hover:text-pine disabled:cursor-not-allowed disabled:text-muted`;
   return (
     <div className={`inline-flex ${h} shrink-0 items-center rounded-btn border border-line`}>

@@ -24,17 +24,17 @@ function JournalIndex() {
   const [featured, ...rest] = JOURNAL_POSTS;
 
   return (
-    <div className="container-page mt-12">
+    <div className="container-page mt-12 max-md:mt-6">
       <h1 className="text-h1">Journal</h1>
       <p className="mt-4 text-muted">Notes on how we make, price and deliver furniture.</p>
 
       {featured ? (
-        <div className="mt-12">
+        <div className="mt-12 max-md:mt-8">
           <JournalCard post={featured} featured />
         </div>
       ) : null}
 
-      <div className="mt-24 grid grid-cols-1 gap-x-8 gap-y-16 sm:grid-cols-2">
+      <div className="mt-24 grid grid-cols-1 gap-x-8 gap-y-16 max-md:mt-14 max-md:gap-y-12 md:grid-cols-2">
         {rest.map((post) => (
           <JournalCard key={post.slug} post={post} />
         ))}

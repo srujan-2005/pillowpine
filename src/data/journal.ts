@@ -243,10 +243,16 @@ export function coverPath(post: JournalPost): string {
   return `/products/${post.cover}`;
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const POST_DATE = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
-/** "2026-12-01" → "1 Dec 2026". */
+/** "2026-12-01" → "1 Dec 2026". The date is built from its numbers, never parsed from text. */
 export function formatPostDate(iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
-  return `${d ?? ""} ${MONTHS[(m ?? 1) - 1] ?? ""} ${y ?? ""}`;
+  if (!y || !m || !d) return "";
+  return POST_DATE.format(new Date(Date.UTC(y, m - 1, d)));
 }

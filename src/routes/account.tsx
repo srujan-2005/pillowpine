@@ -14,7 +14,9 @@ export const Route = createFileRoute("/account")({
   component: AccountLayout,
 });
 
-const NAV = "block border-l border-transparent py-2 pl-4 text-small transition-colors duration-150 hover:text-pine";
+// Phone: the links are tabs in a row above the page, marked along the bottom edge.
+const NAV =
+  "block border-l border-transparent py-2 pl-4 text-small transition-colors duration-150 hover:text-pine max-md:-mb-px max-md:flex max-md:min-h-11 max-md:shrink-0 max-md:items-center max-md:border-b max-md:border-l-0 max-md:px-4 max-md:whitespace-nowrap";
 const NAV_ACTIVE = { className: "border-pine! font-medium text-pine" };
 
 function AccountLayout() {
@@ -30,8 +32,11 @@ function AccountLayout() {
   if (!hydrated || !allowed) return <div className="min-h-[60vh]" />;
 
   return (
-    <div className="container-page mt-12 grid grid-cols-1 items-start gap-12 md:grid-cols-[220px_minmax(0,1fr)]">
-      <nav aria-label="Account" className="border-l border-line">
+    <div className="container-page mt-12 grid grid-cols-1 items-start gap-12 max-md:mt-4 max-md:gap-8 md:grid-cols-[220px_minmax(0,1fr)]">
+      <nav
+        aria-label="Account"
+        className="no-scrollbar border-l border-line max-md:-mx-4 max-md:flex max-md:overflow-x-auto max-md:border-b max-md:border-l-0 max-md:px-4"
+      >
         <Link to="/account" activeOptions={{ exact: true }} activeProps={NAV_ACTIVE} className={NAV}>
           Profile
         </Link>
@@ -43,7 +48,7 @@ function AccountLayout() {
         </Link>
         <button
           type="button"
-          className={`${NAV} w-full cursor-pointer text-left`}
+          className={`${NAV} w-full cursor-pointer text-left max-md:w-auto`}
           onClick={() => {
             // Leave first, then sign out, so a protected page never redirects on its way out.
             void navigate({ to: "/" }).then(signOut);

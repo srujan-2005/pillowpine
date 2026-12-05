@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export const INPUT =
-  "h-10 w-full min-w-0 rounded-btn border border-line bg-white px-3 text-small transition-colors duration-150 focus:border-pine focus:outline-hidden disabled:bg-tile disabled:text-muted read-only:bg-tile read-only:text-muted";
+  "h-10 max-md:h-11 w-full min-w-0 rounded-btn border border-line bg-white px-3 text-small transition-colors duration-150 focus:border-pine focus:outline-hidden disabled:bg-tile disabled:text-muted read-only:bg-tile read-only:text-muted";
 
 export const TEXT_LINK =
   "cursor-pointer border-b border-ink text-small transition-colors duration-150 hover:border-pine hover:text-pine";

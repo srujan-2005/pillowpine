@@ -24,12 +24,21 @@ export function resolveLines(
   });
 }
 
+/** Shipping is free when the goods (after offers) cost more than this. */
+export const FREE_SHIPPING_ABOVE = 5000;
+export const SHIPPING_FEE = 499;
+
+export function shippingFor(goods: number): number {
+  return goods <= 0 || goods > FREE_SHIPPING_ABOVE ? 0 : SHIPPING_FEE;
+}
+
 export interface OrderTotals {
   /** Before offers. */
   subtotal: number;
   /** One row per applied offer, with its total rupees off. */
   offers: AppliedOffer[];
-  /** What the customer pays. */
+  shipping: number;
+  /** What the customer pays: subtotal, minus offers, plus shipping. */
   total: number;
 }
 
@@ -38,24 +47,56 @@ export function orderTotals(lines: ResolvedLine[]): OrderTotals {
   const offers = summariseOffers(
     lines.map(({ line, config }) => ({ offers: config.offers, qty: line.qty })),
   );
-  return { subtotal, offers, total: subtotal - offers.reduce((sum, o) => sum + o.amount, 0) };
+  const goods = subtotal - offers.reduce((sum, o) => sum + o.amount, 0);
+  const shipping = shippingFor(goods);
+  return { subtotal, offers, shipping, total: goods + shipping };
 }
 
 export const ORDER_STATUSES = [
-  "Placed",
-  "Confirmed",
-  "Out for delivery",
-  "Delivered",
-  "Cancelled",
+  "pending",
+  "paid",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+  "refunded",
+  "failed",
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-/** The four steps of the customer's status timeline. */
-export const TIMELINE: OrderStatus[] = ["Placed", "Confirmed", "Out for delivery", "Delivered"];
+export const STATUS_LABEL: Record<OrderStatus, string> = {
+  pending: "Pending",
+  paid: "Paid",
+  processing: "Processing",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+  refunded: "Refunded",
+  failed: "Failed",
+};
 
-/** Position on the timeline; -1 for a cancelled order (no step is reached). */
+/** The four steps of the customer's status timeline. */
+export const TIMELINE: OrderStatus[] = ["paid", "processing", "shipped", "delivered"];
+
+/** Position on the timeline; -1 when no step is reached (pending, cancelled, refunded, failed). */
 export function timelineIndex(status: OrderStatus): number {
   return TIMELINE.indexOf(status);
+}
+
+/** What the admin may move an order to: paid → processing → shipped → delivered, or cancelled. */
+export function nextStatuses(status: OrderStatus): OrderStatus[] {
+  switch (status) {
+    case "pending":
+      return ["cancelled"];
+    case "paid":
+      return ["processing", "cancelled"];
+    case "processing":
+      return ["shipped", "cancelled"];
+    case "shipped":
+      return ["delivered", "cancelled"];
+    default:
+      return [];
+  }
 }
 
 /** One bought item, frozen as it was when the order was placed. */
@@ -99,8 +140,11 @@ export interface Order extends OrderTotals {
   customer: OrderContact;
   address: OrderAddress;
   items: OrderItem[];
-  payment: string;
+  /** Which gateway took (or will take) the payment; the payment itself is in `payments.ts`. */
+  paymentProvider: string;
   status: OrderStatus;
+  /** True while this order holds stock; makes taking and restoring stock happen once. */
+  stockTaken: boolean;
 }
 
 export function buildOrder(input: {
@@ -109,7 +153,7 @@ export function buildOrder(input: {
   lines: ResolvedLine[];
   customer: OrderContact;
   address: OrderAddress;
-  payment: string;
+  paymentProvider: string;
   customerEmail: string | null;
 }): Order {
   return {
@@ -131,8 +175,9 @@ export function buildOrder(input: {
       offers: config.offers,
     })),
     ...orderTotals(input.lines),
-    payment: input.payment,
-    status: "Placed",
+    paymentProvider: input.paymentProvider,
+    status: "pending",
+    stockTaken: false,
   };
 }
 
@@ -140,21 +185,17 @@ export function itemCount(order: Order): number {
   return order.items.reduce((n, i) => n + i.qty, 0);
 }
 
-export function withStatus(orders: Order[], id: string, status: OrderStatus): Order[] {
-  return orders.map((o) => (o.id === id ? { ...o, status } : o));
-}
-
 /** Orders placed while signed in to this customer account, newest first. */
 export function ordersOf(orders: Order[], email: string): Order[] {
   return orders.filter((o) => o.customerEmail === email);
 }
 
-/** Admin list filter: status ("All" for any) and a search over order ID and customer name. */
+/** Admin list filter: status ("all" for any) and a search over order number and customer name. */
 export function filterOrders(orders: Order[], status: string, q: string): Order[] {
   const needle = q.trim().toLowerCase();
   return orders.filter(
     (o) =>
-      (status === "All" || o.status === status) &&
+      (status === "all" || o.status === status) &&
       (needle === "" ||
         o.id.toLowerCase().includes(needle) ||
         o.customer.name.toLowerCase().includes(needle)),
@@ -163,5 +204,5 @@ export function filterOrders(orders: Order[], status: string, q: string): Order[
 
 const NO_ORDERS: Order[] = [];
 
-/** Newest first. */
-export const ordersStore = createLocalStore<Order[]>("pp-orders-v1", NO_ORDERS);
+/** Newest first. v2: orders carry shipping and the payment statuses. */
+export const ordersStore = createLocalStore<Order[]>("pp-orders-v2", NO_ORDERS);

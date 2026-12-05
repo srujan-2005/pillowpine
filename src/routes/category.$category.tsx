@@ -1,4 +1,6 @@
 import { createFileRoute, Link, notFound, stripSearchParams } from "@tanstack/react-router";
+import { X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 
 import { Button } from "@/components/Button";
@@ -6,6 +8,7 @@ import { ProductCard } from "@/components/ProductCard";
 import { fromPrice } from "@/data/offers";
 import { Swatch } from "@/components/Swatch";
 import { COLOURS, getCategory, MATERIALS, type Category, type Product } from "@/data/products";
+import { useScrollLock } from "@/hooks/useScrollLock";
 import { useCatalogue } from "@/lib/catalogue";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +91,9 @@ function toggle(list: string[], id: string) {
 }
 
 const FILTER_HEADING = "text-label mb-3";
-const CHECK_ROW = "flex cursor-pointer items-center gap-2 py-1 text-small";
+const CHECK_ROW = "flex cursor-pointer items-center gap-2 py-1 text-small max-md:min-h-11 max-md:gap-3";
+const BAR_BUTTON =
+  "relative flex h-11 cursor-pointer items-center justify-center rounded-btn border border-line text-small font-medium";
 
 function CategoryPage() {
   const { category } = Route.useParams();
@@ -97,6 +102,28 @@ function CategoryPage() {
   const { products: PRODUCTS, categories: CATEGORIES, getCategory: liveCategory } = useCatalogue();
   const current = liveCategory(category);
   const title = categoryTitle(category);
+
+  // Phone: the filters open as a full-height sheet over the page.
+  const [sheetOpen, setSheetOpen] = useState(false);
+  // Picking another category leaves for a new page, which starts at its top.
+  const keepScroll = useRef(true);
+  useScrollLock(sheetOpen, keepScroll);
+  useEffect(() => {
+    if (!sheetOpen) return;
+    const wide = window.matchMedia("(min-width: 768px)");
+    const onChange = () => {
+      if (wide.matches) setSheetOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSheetOpen(false);
+    };
+    wide.addEventListener("change", onChange);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      wide.removeEventListener("change", onChange);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [sheetOpen]);
 
   const typeOptions = current
     ? current.types
@@ -145,12 +172,12 @@ function CategoryPage() {
 
   const chip = (selected: boolean) =>
     cn(
-      "cursor-pointer rounded-btn border px-4 py-2 text-small transition-colors duration-150",
+      "cursor-pointer rounded-btn border px-4 py-2 text-small transition-colors duration-150 max-md:min-h-11 max-md:shrink-0 max-md:whitespace-nowrap",
       selected ? "border-pine text-pine" : "border-line text-ink hover:border-pine",
     );
 
   return (
-    <div className="container-page mt-8">
+    <div className="container-page mt-8 max-md:mt-5">
       <nav aria-label="Breadcrumb" className="text-[12px] text-muted">
         <Link to="/" className="transition-colors duration-150 hover:text-pine">
           Home
@@ -167,7 +194,7 @@ function CategoryPage() {
             {search.q ? ` for “${search.q}”` : ""}
           </p>
         </div>
-        <label className="flex items-center gap-3 text-small">
+        <label className="flex items-center gap-3 text-small max-md:hidden">
           <span className="text-muted">Sort</span>
           <select
             value={SORTS.some((s) => s.id === search.sort) ? search.sort : "featured"}
@@ -184,7 +211,7 @@ function CategoryPage() {
       </div>
 
       {current ? (
-        <div className="mt-6 flex flex-wrap gap-2">
+        <div className="no-scrollbar mt-6 flex flex-wrap gap-2 max-md:-mx-4 max-md:mt-4 max-md:flex-nowrap max-md:overflow-x-auto max-md:px-4">
           <button type="button" className={chip(search.type.length === 0)} onClick={() => setType([])}>
             All
           </button>
@@ -202,11 +229,62 @@ function CategoryPage() {
         </div>
       ) : null}
 
-      <div className="mt-10 grid grid-cols-1 gap-12 md:grid-cols-[260px_minmax(0,1fr)]">
+      {/* Phone: Filter and Sort stay under the header while the products scroll. */}
+      <div className="sticky top-(--header-h) z-20 -mx-4 mt-4 grid grid-cols-2 gap-3 border-b border-line bg-paper px-4 py-2 md:hidden">
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          aria-expanded={sheetOpen}
+          onClick={() => {
+            keepScroll.current = true;
+            setSheetOpen(true);
+          }}
+          className={BAR_BUTTON}
+          data-testid="filter-button"
+        >
+          Filter
+        </button>
+        <label className={BAR_BUTTON}>
+          Sort
+          {/* The phone's own picker opens on tap; the select covers the button, unseen. */}
+          <select
+            aria-label="Sort"
+            value={SORTS.some((s) => s.id === search.sort) ? search.sort : "featured"}
+            onChange={(e) => setSort(e.target.value)}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+          >
+            {SORTS.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="mt-10 grid grid-cols-1 gap-12 max-md:mt-5 md:grid-cols-[260px_minmax(0,1fr)]">
         <aside
           aria-label="Filters"
-          className="space-y-8 pr-2 md:sticky md:top-[calc(var(--header-h)+24px)] md:max-h-[calc(100vh-var(--header-h)-48px)] md:self-start md:overflow-y-auto"
+          data-testid="filter-sheet"
+          className={cn(
+            "md:sticky md:top-[calc(var(--header-h)+24px)] md:max-h-[calc(var(--vh-full)-var(--header-h)-48px)] md:self-start md:overflow-y-auto md:pr-2",
+            "max-md:fixed max-md:left-0 max-md:top-0 max-md:z-50 max-md:h-(--vh-full) max-md:w-full max-md:flex-col max-md:bg-paper",
+            "max-md:pl-[env(safe-area-inset-left)] max-md:pr-[env(safe-area-inset-right)]",
+            sheetOpen ? "max-md:flex" : "max-md:hidden",
+          )}
         >
+          <div className="flex h-14 shrink-0 items-center justify-between border-b border-line pl-4 pr-1 md:hidden">
+            <span className="text-h3">Filters</span>
+            <button
+              type="button"
+              aria-label="Close filters"
+              onClick={() => setSheetOpen(false)}
+              className="flex size-11 cursor-pointer items-center justify-center"
+            >
+              <X size={22} strokeWidth={1.5} />
+            </button>
+          </div>
+          <div className="space-y-8 max-md:min-h-0 max-md:flex-1 max-md:overflow-y-auto max-md:overscroll-contain max-md:p-4">
           <div>
             <div className={FILTER_HEADING}>Category</div>
             <ul className="text-small">
@@ -215,8 +293,12 @@ function CategoryPage() {
                   <Link
                     to="/category/$category"
                     params={{ category: c.id }}
+                    onClick={() => {
+                      keepScroll.current = c.id === category;
+                      setSheetOpen(false);
+                    }}
                     className={cn(
-                      "block py-1 transition-colors duration-150 hover:text-pine",
+                      "block py-1 transition-colors duration-150 hover:text-pine max-md:py-2.5",
                       c.id === category && "font-medium text-pine",
                     )}
                   >
@@ -286,7 +368,7 @@ function CategoryPage() {
 
           <div>
             <div className={FILTER_HEADING}>Colour</div>
-            <div className="flex flex-wrap gap-3 p-1">
+            <div className="flex flex-wrap gap-3 p-1 max-md:-ml-2.5 max-md:gap-0 max-md:p-0">
               {COLOURS.map((c) => (
                 <button
                   key={c.id}
@@ -295,7 +377,7 @@ function CategoryPage() {
                   aria-label={c.name}
                   aria-pressed={search.colour.includes(c.id)}
                   onClick={() => setColour(toggle(search.colour, c.id))}
-                  className="flex cursor-pointer rounded-full"
+                  className="flex cursor-pointer rounded-full max-md:p-2.5"
                 >
                   <Swatch colours={[c.hex]} size={24} selected={search.colour.includes(c.id)} />
                 </button>
@@ -306,15 +388,24 @@ function CategoryPage() {
           <button
             type="button"
             onClick={clearAll}
-            className="cursor-pointer border-b border-ink text-small transition-colors duration-150 hover:border-pine hover:text-pine"
+            className="cursor-pointer border-b border-ink text-small transition-colors duration-150 hover:border-pine hover:text-pine max-md:hidden"
           >
             Clear all
           </button>
+          </div>
+          <div className="grid shrink-0 grid-cols-[auto_minmax(0,1fr)] gap-3 border-t border-line px-4 pt-3 pb-[max(12px,env(safe-area-inset-bottom))] md:hidden">
+            <Button variant="outline" onClick={clearAll}>
+              Clear all
+            </Button>
+            <Button onClick={() => setSheetOpen(false)} data-testid="filter-show">
+              Show {products.length} {products.length === 1 ? "product" : "products"}
+            </Button>
+          </div>
         </aside>
 
         <div>
           {products.length > 0 ? (
-            <div className="grid grid-cols-2 gap-x-8 gap-y-12 lg:grid-cols-3">
+            <div className="grid grid-cols-2 gap-x-8 gap-y-12 max-md:gap-x-3 max-md:gap-y-8 lg:grid-cols-3">
               {products.map((p) => (
                 <ProductCard key={p.slug} product={p} />
               ))}

@@ -16,7 +16,7 @@ export function AccordionItem({ title, children }: { title: string; children: Re
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
-        className="flex w-full cursor-pointer items-center justify-between py-4 text-left text-[16px] font-medium transition-colors duration-150 hover:text-pine"
+        className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-[16px] font-medium transition-colors duration-150 hover:text-pine"
       >
         {title}
         <ChevronDown size={18} strokeWidth={1.5} className={cn(open && "rotate-180")} />

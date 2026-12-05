@@ -40,10 +40,17 @@ function ProfilePage() {
           <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className={INPUT} />
         </Field>
         <Field label="Email">
-          <input value={profile.email} readOnly className={INPUT} />
+          <input type="email" value={profile.email} readOnly autoComplete="email" className={INPUT} />
         </Field>
         <Field label="Phone">
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" className={INPUT} />
+          <input
+            type="tel"
+            inputMode="numeric"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            autoComplete="tel"
+            className={INPUT}
+          />
         </Field>
         <Button type="submit">{saved ? "Saved" : "Save changes"}</Button>
       </form>
