@@ -1,0 +1,111 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * Keep every @import in this top block. Fonts load with a <link> in src/routes/__root.tsx.
+ *
+ * Pillow & Pine design system: the colours below are the ONLY colours in the app.
+ * `festive` is seasonal: Christmas slides and offer labels only.
+ * No shadows, no gradients. Radius is 4px (btn) or 6px (box); swatches are circles.
+ */
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@theme {
+  --color-*: initial;
+  --color-paper: #f3f0e8;
+  --color-tile: #eae4d8;
+  --color-ink: #1a1917;
+  --color-muted: #6e6a62;
+  --color-line: #d9d4c7;
+  --color-pine: #24382d;
+  --color-white: #ffffff;
+  --color-error: #9b3b2e;
+  --color-festive: #7a2e2a;
+  --color-transparent: transparent;
+
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader", Georgia, serif;
+
+  --radius-*: initial;
+  --radius-btn: 4px;
+  --radius-box: 6px;
+
+  --shadow-*: initial;
+}
+
+:root {
+  /* Offer strip is not sticky; the two header rows are (72 + 48 + borders). */
+  --header-h: 122px;
+}
+
+@utility container-page {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 32px;
+}
+
+@utility text-h1 {
+  font-family: var(--font-serif);
+  font-size: 56px;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+}
+
+@utility text-h2 {
+  font-family: var(--font-serif);
+  font-size: 36px;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  font-weight: 400;
+}
+
+@utility text-h3 {
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-weight: 500;
+}
+
+@utility text-small {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@utility text-label {
+  font-size: 12px;
+  line-height: 1.4;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 500;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  body {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    font-weight: 400;
+  }
+
+  :focus-visible {
+    outline: 1px solid var(--color-pine);
+    outline-offset: 2px;
+  }
+
+  input::placeholder {
+    color: var(--color-muted);
+  }
+}
